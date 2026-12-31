@@ -124,10 +124,11 @@ if [ -n "$OS_NAME" ] && [ -n "$ARCH_NAME" ]; then
       expected=$(awk -v asset="$ASSET" '$2==asset {print $1; exit}' "$tmp_sums" || true)
       if [ -n "$expected" ]; then
         actual=""
+        hash_input=$(printf '%s' "$tmp_bin" | tr '\\' '/')
         if command -v sha256sum >/dev/null 2>&1; then
-          actual=$(sha256sum "$tmp_bin" | awk '{print $1}')
+          actual=$(sha256sum "$hash_input" | awk '{print $1}')
         elif command -v shasum >/dev/null 2>&1; then
-          actual=$(shasum -a 256 "$tmp_bin" | awk '{print $1}')
+          actual=$(shasum -a 256 "$hash_input" | awk '{print $1}')
         fi
         if [ -n "$actual" ] && [ "$actual" != "$expected" ]; then
           rm -f "$tmp_bin" "$tmp_sums"
