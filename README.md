@@ -17,26 +17,74 @@
 
 ## 安装
 
-npm：
+### curl 安装（无需 npm，推荐）
+
+Linux / macOS / Windows Git Bash：
 
 ```bash
-npm install -g nexus-omp
-# 或者不全局安装
-npx nexus-omp on
+# 安装到 ~/.local/bin（生成 nexus-omp 和 nexus-omp.mjs）
+curl -fsSL https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/install.sh | sh
+
+# 安装并直接配置 omp
+curl -fsSL https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/install.sh | sh -s -- on --default
+
+# 然后即可使用
+nexus-omp on --default
+nexus-omp status
 ```
 
-从 GitHub 安装（npm 已发布前，或不想用 npm registry）：
+如果 `~/.local/bin` 不在 PATH，脚本会提示加入 PATH：
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+也可以只下载单文件，不创建快捷方式命令：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/bin/nexus-omp.mjs -o ~/.local/bin/nexus-omp.mjs
+chmod +x ~/.local/bin/nexus-omp.mjs
+node ~/.local/bin/nexus-omp.mjs on --default
+```
+
+Windows PowerShell 单文件方式：
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.local\bin" | Out-Null
+Invoke-WebRequest https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/bin/nexus-omp.mjs -OutFile "$HOME\.local\bin\nexus-omp.mjs"
+node "$HOME\.local\bin\nexus-omp.mjs" on --default
+```
+
+> 单文件运行（包括 `sh install.sh` 安装的版本）需要本机已安装 Nexus CLI：脚本会回退到 Nexus 自带的 `yaml` 依赖。通过 npm 安装或已执行 `npm install` 的仓库则使用本地依赖。
+
+### 本地安装（已 clone 仓库）
 
 ```bash
 git clone https://github.com/gaoxiang89/nexus-omp.git
 cd nexus-omp
+
+# 方式一：安装到 ~/.local/bin（不需要 npm install）
+sh install.sh
+nexus-omp on --default
+
+# 方式二：直接用仓库里的脚本运行
+node bin/nexus-omp.mjs on --default
+
+# 方式三：用 npm 链接为全局命令
 npm install
-npm link          # 全局提供 nexus-omp 命令
-# 或者不全局安装，直接运行：
-node bin/nexus-omp.mjs on
+npm link
+nexus-omp on --default
 ```
 
-> npm 12 默认禁止 `npm install github:user/repo` / 远程 URL 形式的包（`EALLOWGIT` / `EALLOWREMOTE`），所以 GitHub 安装推荐用上面的 clone + `npm link`；发布到 npm registry 后直接用 `npm install -g nexus-omp` 即可。
+### npm 安装（发布到 npm registry 后）
+
+```bash
+npm install -g nexus-omp
+# 或者不全局安装
+npx nexus-omp on --default
+```
+
+> npm 12 默认禁止 `npm install github:user/repo` / 远程 URL 形式的包（`EALLOWGIT` / `EALLOWREMOTE`），因此未发布 npm 时请用上面的 curl 或本地安装方式。
 
 ## 使用
 
@@ -139,6 +187,8 @@ omp models nexus
 | `--version` | 打印版本 |
 | `help` | 显示帮助 |
 
+`install.sh` 支持环境变量 `NEXUS_OMP_BIN_DIR`（安装目录，默认 `~/.local/bin`）、`NEXUS_OMP_REF`（下载分支/标签，默认 `main`）、`NEXUS_OMP_BASE_URL`（自定义下载地址）。
+
 ## 常见问题
 
 **`stored key : ERROR — No Fireworks API key found`**  
@@ -171,6 +221,8 @@ npm uninstall -g nexus-omp
 ```
 
 ## 开发
+
+无需安装依赖也可以直接运行本地脚本（依赖 Nexus 的 yaml 回退）；开发测试需要安装依赖：
 
 ```bash
 npm install
