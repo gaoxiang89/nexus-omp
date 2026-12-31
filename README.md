@@ -20,13 +20,18 @@ npm install -g nexus-omp
 npx nexus-omp on
 ```
 
-从 GitHub 直接安装（无需等 npm 发布）：
+从 GitHub 安装（npm 已发布前，或不想用 npm registry）：
 
 ```bash
-npm install -g github:gaoxiang89/nexus-omp
-# 或
+git clone https://github.com/gaoxiang89/nexus-omp.git
+cd nexus-omp
+npm install
+npm link          # 全局提供 nexus-omp 命令
+# 或者不全局安装，直接运行：
 node bin/nexus-omp.mjs on
 ```
+
+> npm 12 默认禁止 `npm install github:user/repo` / 远程 URL 形式的包（`EALLOWGIT` / `EALLOWREMOTE`），所以 GitHub 安装推荐用上面的 clone + `npm link`；发布到 npm registry 后直接用 `npm install -g nexus-omp` 即可。
 
 ## 使用
 
