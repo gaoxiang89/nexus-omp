@@ -18,7 +18,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const version = "0.1.0"
+const version = "0.1.1"
 const fireworksBaseURL = "https://api.fireworks.ai/inference/v1"
 
 const usage = `nexus-omp: wire oh-my-pi (omp) to Nexus CLI's Fireworks key

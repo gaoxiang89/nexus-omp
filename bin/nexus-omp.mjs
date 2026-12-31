@@ -41,7 +41,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const FIREWORKS_BASE_URL = "https://api.fireworks.ai/inference/v1";
 const AUTO_MODEL = Object.freeze({
   id: "auto",

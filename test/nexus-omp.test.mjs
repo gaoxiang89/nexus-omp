@@ -214,5 +214,5 @@ test("missing Nexus key export script fails without writing config", async () =>
 test("--version prints the package version", () => {
   const result = spawnSync(process.execPath, [BIN, "--version"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), "0.1.0");
+  assert.equal(result.stdout.trim(), "0.1.1");
 });
