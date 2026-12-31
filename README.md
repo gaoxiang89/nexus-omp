@@ -26,10 +26,10 @@ Linux / macOS / Windows Git Bash：
 
 ```bash
 # 自动下载 GitHub Release 里对应平台的二进制（失败则回退到单文件 JS）
-curl -fsSL https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/install.sh | sh
+curl -fsSL https://github.com/gaoxiang89/nexus-omp/releases/latest/download/install.sh | sh
 
 # 安装并直接配置 omp
-curl -fsSL https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/install.sh | sh -s -- on --default
+curl -fsSL https://github.com/gaoxiang89/nexus-omp/releases/latest/download/install.sh | sh -s -- on --default
 
 # 然后即可使用
 nexus-omp on --default

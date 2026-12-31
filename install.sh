@@ -141,6 +141,13 @@ if [ -n "$OS_NAME" ] && [ -n "$ARCH_NAME" ]; then
       mv "$tmp_bin" "$target"
       chmod +x "$target" 2>/dev/null || true
       printf '@echo off\r\n"%%~dp0nexus-omp.exe" %%*\r\n' > "$BIN_DIR/nexus-omp.cmd"
+      # Replace any previous JS POSIX launcher so Git Bash also runs the binary.
+      unix_target=$(printf '%s' "$target" | tr '\\' '/')
+      if command -v cygpath >/dev/null 2>&1; then
+        unix_target=$(cygpath -u "$target" 2>/dev/null || printf '%s' "$unix_target")
+      fi
+      printf '#!/bin/sh\nexec "%s" "$@"\n' "$unix_target" > "$BIN_DIR/nexus-omp"
+      chmod +x "$BIN_DIR/nexus-omp" 2>/dev/null || true
     else
       target="$BIN_DIR/nexus-omp"
       mv "$tmp_bin" "$target"
