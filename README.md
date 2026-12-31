@@ -4,6 +4,11 @@
 
 `nexus-omp` 只修改 omp 的配置，不保存任何 API key 明文：omp 每次启动 session 时调用 Nexus 自带的 `nexus-key-export.mjs`，从系统 keychain / 加密存储读取当前 key。因此之后重新 `nexus login`（或 key 轮换）后，下一个 omp session 自动使用新 key。
 
+- 把 Nexus 账号目录（`auto` + 全部 serverless 模型）注册为 omp 的 `nexus` provider
+- 默认关闭 omp 内置 Fireworks 列表，选择器只保留 Nexus 模型（`--with-fireworks` 可恢复）
+- 不修改其他 provider，支持备份、状态查看和 `off` 一键恢复
+- 可重复执行，模型列表随 `~/.nexus/catalog-cache.json` 更新
+
 ## 前置条件
 
 - 已安装并登录 Nexus CLI（`nexus login`，或已经用 `nexus pi on` 配好 Pi）
@@ -75,20 +80,51 @@ omp --model nexus/glm-latest
   - 默认**不写** `providers.fireworks`，并且会移除本工具之前写入的 `providers.fireworks` 的 `apiKey`/headers（空 provider 会删除），这样 omp 不会显示内置 Fireworks 列表
   - 需要 omp 内置 Fireworks 目录（例如 `gpt-oss`、`flux` 等不在 Nexus 目录里的模型）时加 `--with-fireworks`
   - 其他 provider（`magpie`、`stencil` 等）以及用户自己配置的 `fireworks`（不是本工具写入的）不会被改动
-  - 首次修改前生成备份 `models.yml.nexus-omp.bak`
+  - 第一次修改前生成备份 `models.yml.nexus-omp.bak`（之后重跑不会覆盖该备份）
 - `config.yml`
   - 仅在 `--default` 或 `--model` 时修改 `modelRoles.default`
-  - 修改前生成备份 `config.yml.nexus-omp.bak`
+  - 第一次修改前生成备份 `config.yml.nexus-omp.bak`
   - 原始默认值记录在 `.nexus-omp-state.json`，`off` 时恢复
 
 `off` 只删除本工具管理的 `providers.nexus`（带 `nexus-key-export.mjs` 签名的 apiKey）和 `providers.fireworks` 的签名项，并恢复默认模型；不会碰其他配置。
 
-## 重新登录 / 更新模型目录
+## 重新登录
 
 - 重新 `nexus login` 后不需要重新运行 `nexus-omp on`：新 omp session 会自动读到新 key；正在运行的 omp session 需重启。
 - `nexus logout` 后 omp 请求会失败并提示 `No Fireworks API key found. Run nexus login to sign in.`，重新登录后恢复。
-- Nexus 目录更新后（`nexus login` 或 `nexus model list --refresh` 会刷新 `~/.nexus/catalog-cache.json`），重新运行一次 `nexus-omp on` 同步 `models.yml` 里的模型列表。
+- `nexus-omp on` 在没有可用 key 时仍会写入配置并给出提示，等 `nexus login` 后即可生效。
 - 如果以后换了 Node 的安装路径，重新运行一次 `nexus-omp on` 刷新 apiKey 命令里的 Node 路径。
+
+## 更新模型目录
+
+`nexus-omp` 生成的模型列表是运行 `on` 那一刻的快照。Nexus 发布或下架模型后：
+
+```bash
+# 1. 刷新 Nexus 的模型目录缓存
+nexus login                 # 重新登录也会刷新
+# 或（已登录时）
+nexus model list --refresh
+
+# 2. 重新生成 omp 的 models.yml
+nexus-omp on
+
+# 3. 验证
+omp models nexus
+```
+
+重新执行 `on` 时：
+
+- `providers.nexus.models` 按当前 `~/.nexus/catalog-cache.json` 重新生成：新模型加入，被下架的模型移除，之前生成的旧条目被替换，不会重复累积
+- 用户自己手工添加在 `providers.nexus.models`、且从未由本工具生成的模型会保留（除非与新的 catalog id 冲突）
+- 不带 `--default`/`--model` 时不会改 `config.yml` 的默认模型；如果默认模型正好是已被下架的 `nexus/<id>`，需要手动切回：
+  ```bash
+  nexus-omp on --default        # 默认改回 nexus/auto
+  # 或
+  nexus-omp on --model nexus/glm-5p4
+  ```
+- `nexus/auto` 背后是服务端路由，Nexus 发布新模型后 `auto` 自动可能用上，无需改 omp 配置；要在选择器里直接选新模型才需要重新 `on`
+- 正在运行的 omp session 不会热加载 `models.yml`，需开新 session
+- 如果 `~/.nexus/catalog-cache.json` 缺失，`on` 会退回只注册 `auto` 并打印 `catalog cache missing` 提示
 
 ## 选项
 
@@ -114,8 +150,25 @@ omp --model nexus/glm-latest
 **想只保留 Nexus 模型，不出现 Fireworks 列表**  
 默认行为就是这样：运行 `nexus-omp on` 即可；不要加 `--with-fireworks`。
 
+**Nexus 出了新模型，但 `omp models nexus` 里没有**  
+先刷新 Nexus 目录缓存（`nexus login` 或 `nexus model list --refresh`），再重新运行 `nexus-omp on`；然后重启 omp session。
+
+**默认模型提示找不到**  
+如果之前默认是 `nexus/<old-model>` 且该模型已被 Nexus 下架，运行 `nexus-omp on --default`（或 `--model nexus/auto`）切回可用模型。
+
 **安全说明**  
 本工具不会把 API key 写入 omp 配置文件；配置里只有读取 Nexus key store 的命令。`models.yml`/`config.yml` 备份文件不含 key。
+
+## 升级 / 卸载
+
+```bash
+# 升级（npm 发布后）
+npm install -g nexus-omp@latest
+
+# 卸载前先恢复 omp 配置
+nexus-omp off
+npm uninstall -g nexus-omp
+```
 
 ## 开发
 
