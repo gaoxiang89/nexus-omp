@@ -20,9 +20,32 @@
 
 ## 安装
 
-### curl 安装（无需 npm，推荐）
+### Windows 11 / PowerShell（推荐）
 
-Linux / macOS / Windows Git Bash：
+在 PowerShell 里用 `irm` 安装（自动识别 x64 / ARM64，下载最新 Release 的 `nexus-omp.exe`，校验 `SHA256SUMS`，必要时加入用户 PATH）：
+
+```powershell
+irm https://github.com/gaoxiang89/nexus-omp/releases/latest/download/install.ps1 | iex
+```
+
+然后配置 omp：
+
+```powershell
+nexus-omp on --default
+nexus-omp status
+```
+
+如果当前 PowerShell 还没识别 `nexus-omp`，重开一个终端，或先执行 `$env:Path = "$HOME\.local\bin;$env:Path"`。
+
+也可直接下载 `nexus-omp-windows-amd64.exe`（ARM64 用 `nexus-omp-windows-arm64.exe`）放到 PATH 里的目录：<https://github.com/gaoxiang89/nexus-omp/releases/latest>。
+
+高级用法（指定版本或安装目录）：
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/gaoxiang89/nexus-omp/releases/latest/download/install.ps1))) -Version v0.1.1 -InstallDir C:\Tools\nexus-omp
+```
+
+### curl 安装（Linux / macOS / Windows Git Bash）
 
 ```bash
 # 自动下载 GitHub Release 里对应平台的二进制（失败则回退到单文件 JS）
@@ -55,11 +78,11 @@ chmod +x ~/.local/bin/nexus-omp.mjs
 node ~/.local/bin/nexus-omp.mjs on --default
 ```
 
-Windows PowerShell 单文件方式：
+PowerShell 单文件 JS 方式（没有 Release 二进制可用时）：
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.local\bin" | Out-Null
-Invoke-WebRequest https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/bin/nexus-omp.mjs -OutFile "$HOME\.local\bin\nexus-omp.mjs"
+Invoke-WebRequest https://github.com/gaoxiang89/nexus-omp/releases/latest/download/nexus-omp.mjs -OutFile "$HOME\.local\bin\nexus-omp.mjs"
 node "$HOME\.local\bin\nexus-omp.mjs" on --default
 ```
 

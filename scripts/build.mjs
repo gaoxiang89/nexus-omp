@@ -29,6 +29,7 @@ const content = await readFile(outfile);
 const hash = createHash("sha256").update(content).digest("hex");
 await writeFile(`${outfile}.sha256`, `${hash}  nexus-omp.mjs\n`);
 await copyFile(path.join(root, "install.sh"), path.join(distDir, "install.sh"));
+await copyFile(path.join(root, "install.ps1"), path.join(distDir, "install.ps1"));
 await chmod(outfile, 0o755).catch(() => {});
 await chmod(path.join(distDir, "install.sh"), 0o755).catch(() => {});
 
