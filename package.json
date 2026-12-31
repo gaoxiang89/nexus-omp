@@ -1,0 +1,40 @@
+{
+  "name": "nexus-omp",
+  "version": "0.1.0",
+  "description": "Wire oh-my-pi (omp) to Nexus CLI's Fireworks catalog and stored key",
+  "type": "module",
+  "bin": {
+    "nexus-omp": "bin/nexus-omp.mjs"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "yaml": "^2.9.0"
+  },
+  "keywords": [
+    "nexus",
+    "nexus-cli",
+    "omp",
+    "oh-my-pi",
+    "fireworks",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gaoxiang89/nexus-omp.git"
+  },
+  "homepage": "https://github.com/gaoxiang89/nexus-omp#readme",
+  "bugs": {
+    "url": "https://github.com/gaoxiang89/nexus-omp/issues"
+  },
+  "license": "MIT"
+}
