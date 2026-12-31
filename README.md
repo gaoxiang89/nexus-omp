@@ -4,10 +4,13 @@
 
 `nexus-omp` 只修改 omp 的配置，不保存任何 API key 明文：omp 每次启动 session 时调用 Nexus 自带的 `nexus-key-export.mjs`，从系统 keychain / 加密存储读取当前 key。因此之后重新 `nexus login`（或 key 轮换）后，下一个 omp session 自动使用新 key。
 
+- 提供 Go 编写的单文件可执行程序（Windows / macOS / Linux，约 3 MB），通过 GitHub Release 发布
 - 把 Nexus 账号目录（`auto` + 全部 serverless 模型）注册为 omp 的 `nexus` provider
 - 默认关闭 omp 内置 Fireworks 列表，选择器只保留 Nexus 模型（`--with-fireworks` 可恢复）
 - 不修改其他 provider，支持备份、状态查看和 `off` 一键恢复
 - 可重复执行，模型列表随 `~/.nexus/catalog-cache.json` 更新
+
+> 说明：可执行文件本身不再需要 Node 才能启动，但 Nexus 的 key 导出脚本（`nexus-key-export.mjs`）和 omp 调用它仍然依赖 Node.js；而 Nexus CLI 本身也要求 Node.js >= 22，所以环境前提不变。
 
 ## 前置条件
 
@@ -22,7 +25,7 @@
 Linux / macOS / Windows Git Bash：
 
 ```bash
-# 安装到 ~/.local/bin（生成 nexus-omp 和 nexus-omp.mjs）
+# 自动下载 GitHub Release 里对应平台的二进制（失败则回退到单文件 JS）
 curl -fsSL https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/install.sh | sh
 
 # 安装并直接配置 omp
@@ -33,16 +36,21 @@ nexus-omp on --default
 nexus-omp status
 ```
 
+脚本会从最新 GitHub Release 下载匹配平台的二进制（验证 `SHA256SUMS`）：
+`nexus-omp-windows-amd64.exe`、`nexus-omp-windows-arm64.exe`、`nexus-omp-linux-amd64`、`nexus-omp-linux-arm64`、`nexus-omp-darwin-amd64`、`nexus-omp-darwin-arm64`。如果还没有 Release 或平台不匹配，会自动回退下载单文件 `nexus-omp.mjs`（需要 Node 运行）。
+
+也可以直接下载 Release 页面里的文件：<https://github.com/gaoxiang89/nexus-omp/releases/latest>。
+
 如果 `~/.local/bin` 不在 PATH，脚本会提示加入 PATH：
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-也可以只下载单文件，不创建快捷方式命令：
+单文件 JS（bundle 版，自带 `yaml`，需要 Node 运行）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/bin/nexus-omp.mjs -o ~/.local/bin/nexus-omp.mjs
+curl -fsSL https://github.com/gaoxiang89/nexus-omp/releases/latest/download/nexus-omp.mjs -o ~/.local/bin/nexus-omp.mjs
 chmod +x ~/.local/bin/nexus-omp.mjs
 node ~/.local/bin/nexus-omp.mjs on --default
 ```
@@ -55,7 +63,7 @@ Invoke-WebRequest https://raw.githubusercontent.com/gaoxiang89/nexus-omp/main/bi
 node "$HOME\.local\bin\nexus-omp.mjs" on --default
 ```
 
-> 单文件运行（包括 `sh install.sh` 安装的版本）需要本机已安装 Nexus CLI：脚本会回退到 Nexus 自带的 `yaml` 依赖。通过 npm 安装或已执行 `npm install` 的仓库则使用本地依赖。
+> Release 二进制和 bundle 版 `nexus-omp.mjs` 都自带 `yaml` 解析，不依赖 Nexus 的 node_modules；仍需要本机已安装 Nexus CLI（以及 Node 来执行它的 key 导出脚本）。本地 `sh install.sh` 若没有先 `npm run build`，会安装仓库里的 `bin/nexus-omp.mjs` 并回退使用 Nexus 的 `yaml` 依赖。
 
 ### 本地安装（已 clone 仓库）
 
@@ -63,14 +71,19 @@ node "$HOME\.local\bin\nexus-omp.mjs" on --default
 git clone https://github.com/gaoxiang89/nexus-omp.git
 cd nexus-omp
 
-# 方式一：安装到 ~/.local/bin（不需要 npm install）
+# 方式一：用 Go 本地构建二进制（推荐，约 3 MB）
+go build -trimpath -ldflags="-s -w" -o nexus-omp .
+# Windows: go build -trimpath -ldflags="-s -w" -o nexus-omp.exe .
+# 把生成的 nexus-omp / nexus-omp.exe 放到 PATH 或直接运行：./nexus-omp on --default
+
+# 方式二：安装到 ~/.local/bin（JS 单文件，不需要 npm install）
 sh install.sh
 nexus-omp on --default
 
-# 方式二：直接用仓库里的脚本运行
+# 方式三：直接用仓库里的脚本运行
 node bin/nexus-omp.mjs on --default
 
-# 方式三：用 npm 链接为全局命令
+# 方式四：用 npm 链接为全局命令
 npm install
 npm link
 nexus-omp on --default
@@ -222,15 +235,28 @@ npm uninstall -g nexus-omp
 
 ## 开发
 
-无需安装依赖也可以直接运行本地脚本（依赖 Nexus 的 yaml 回退）；开发测试需要安装依赖：
+仓库包含两套等价实现：
+- `bin/nexus-omp.mjs`：npm / 单文件 JS 版本（Node >= 22）
+- `main.go` / `yaml.go` / `catalog.go`：Go 版本（发布用单文件可执行程序）
 
 ```bash
+# JS 测试与单文件 bundle
 npm install
 npm test
-node bin/nexus-omp.mjs help
+npm run build
+
+# Go 测试与本地构建
+go test ./...
+go build -trimpath -ldflags="-s -w" -o nexus-omp .
+
+# 交叉编译全部 Release 平台（在 Linux/macOS 或 Git Bash 中）
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/nexus-omp-linux-amd64 .
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/nexus-omp-windows-amd64.exe .
 ```
 
-要求 Node.js >= 22。
+GitHub Actions workflow `.github/workflows/release.yml` 会在推送 `v*` tag 时构建 6 个平台二进制 + `nexus-omp.mjs` bundle + `SHA256SUMS`，并创建/更新 GitHub Release。
+
+要求 Node.js >= 22（JS 版本）；构建 Go 版本需要 Go >= 1.22。
 
 ## License
 

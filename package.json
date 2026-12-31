@@ -12,6 +12,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "build": "node scripts/build.mjs",
     "test": "node --test"
   },
   "engines": {
@@ -19,6 +20,9 @@
   },
   "dependencies": {
     "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   },
   "keywords": [
     "nexus",
@@ -36,5 +40,8 @@
   "bugs": {
     "url": "https://github.com/gaoxiang89/nexus-omp/issues"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }
