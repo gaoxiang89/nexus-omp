@@ -58,12 +58,24 @@ if [ "${OS:-}" = "Windows_NT" ] || [ -n "${WINDIR:-}" ]; then
   printf '@echo off\r\nnode "%s" %%*\r\n' "$WIN_TARGET" > "$BIN_DIR/nexus-omp.cmd"
 fi
 
-case ":${PATH:-}:" in
-  *":$BIN_DIR:"*) ;;
-  *)
-    printf 'Add %s to PATH, e.g.:\n  export PATH="%s:$PATH"\n' "$BIN_DIR" "$BIN_DIR"
-    ;;
+BIN_DIR_CHECK=$(printf '%s' "$BIN_DIR" | tr '\\' '/' | sed 's#/\+#/#g')
+BIN_DIR_UNIX=""
+if command -v cygpath >/dev/null 2>&1; then
+  BIN_DIR_UNIX=$(cygpath -u "$BIN_DIR" 2>/dev/null | sed 's#/\+#/#g' || true)
+fi
+PATH_CHECK=$(printf '%s' "${PATH:-}" | tr '\\' '/' | sed 's#/\+#/#g')
+PATH_HAS_BIN=0
+case ":${PATH_CHECK}:" in
+  *":$BIN_DIR_CHECK:"*) PATH_HAS_BIN=1 ;;
 esac
+if [ "$PATH_HAS_BIN" -eq 0 ] && [ -n "$BIN_DIR_UNIX" ]; then
+  case ":${PATH_CHECK}:" in
+    *":$BIN_DIR_UNIX:"*) PATH_HAS_BIN=1 ;;
+  esac
+fi
+if [ "$PATH_HAS_BIN" -eq 0 ]; then
+  printf 'Add %s to PATH, e.g.:\n  export PATH="%s:$PATH"\n' "$BIN_DIR" "$BIN_DIR"
+fi
 
 printf 'Installed nexus-omp -> %s\n' "$TARGET"
 
